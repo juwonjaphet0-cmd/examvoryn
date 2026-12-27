@@ -1,0 +1,414 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Examvoryn JAMB CBT 9.0</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:#0b1020;color:white;font-family:Arial}
+.container{max-width:750px;margin:auto}
+h1{color:#a78bfa}
+.panel{background:#1c2438;padding:20px;border-radius:16px;margin-top:18px}
+button,select{width:100%;padding:13px;margin:6px 0;border:0;border-radius:10px;background:#30384a;color:white;font-size:16px}
+button{cursor:pointer}
+.primary{background:#7c3aed}
+.option.selected{background:#6d28d9}
+.small{color:#aab2c5}
+#timer{font-size:27px;color:#fbbf24;font-weight:bold}
+progress{width:100%;accent-color:#7c3aed}
+.nav{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.numbers{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+.num{padding:10px 2px;text-align:center;border-radius:7px;background:#30384a;cursor:pointer}
+.num.done{background:#6d28d9}
+.num.active{outline:2px solid white}
+.correct{color:#4ade80}
+.wrong{color:#f87171}
+a{color:#a78bfa}
+</style>
+</head>
+<body>
+<div class="container">
+<a href="index.html">← Back Home</a>
+<h1>👑 Examvoryn JAMB CBT 9.0</h1>
+<p class="small">Science Edition | Practice Examination</p>
+
+<div id="setup" class="panel">
+<h2>Examination Setup</h2>
+<p>Subject combination</p>
+<p>English • Mathematics • Physics • Chemistry</p>
+<p>Examination duration: <b>2 hours</b></p>
+<p id="bankCount"></p>
+<button class="primary" onclick="startExam()">START EXAMINATION</button>
+</div>
+
+<div id="exam" class="panel" hidden>
+<p id="subject" class="small"></p>
+<div id="timer">02:00:00</div>
+<p id="counter"></p>
+<progress id="progress" value="1" max="40"></progress>
+
+<h3 id="question"></h3>
+<div id="options"></div>
+
+<hr>
+<p class="small">Question navigator</p>
+<div id="numbers" class="numbers"></div>
+
+<div class="nav">
+<button id="prev" onclick="move(-1)">Previous</button>
+<button id="next" class="primary" onclick="move(1)">Next</button>
+</div>
+<button style="background:#b91c1c" onclick="submitExam()">SUBMIT EXAMINATION</button>
+</div>
+
+<div id="result" class="panel" hidden></div>
+</div>
+
+<script src="static/questions.js?v=6"></script>
+<script>
+
+let questions=[], answers=[], current=0;
+let endTime=0, timer=null, finished=false;
+const requested = new URLSearchParams(location.search).get("subject");
+const practiceSubject = Object.keys(bank).find(
+ s => s.toLowerCase() === (requested || "").toLowerCase()
+);
+
+let subjectNames = [];
+let maxScore = 400;
+let examMode = "standard";
+
+const setup = document.getElementById("setup");
+
+setup.innerHTML = `
+<h2>Examination Setup</h2>
+<p>Select examination mode</p>
+
+<select id="examMode" onchange="configureExam()">
+ <option value="standard">Standard JAMB Examination</option>
+ <option value="custom">Custom Examination</option>
+</select>
+
+<div id="customSettings" hidden>
+ <h3>Select subjects and questions</h3>
+ <div id="subjectPicker"></div>
+
+ <p>Examination duration (minutes)</p>
+ <input id="duration" type="number"
+ min="1" max="180" value="30"
+ style="width:100%;padding:14px;border:0;
+ border-radius:10px;background:#30384a;color:white">
+</div>
+
+<p id="bankCount"></p>
+<p id="totalQuestions"></p>
+
+<button class="primary" onclick="startExam()">
+ START EXAMINATION
+</button>
+`;
+
+Object.keys(bank).forEach((subject,i)=>{
+ let available=bank[subject].length;
+
+ let row=document.createElement("div");
+ row.style.cssText="background:#30384a;padding:14px;border-radius:12px;margin:10px 0";
+
+ let check=document.createElement("input");
+ check.type="checkbox";
+ check.id="subject_"+i;
+ check.checked=practiceSubject?
+ subject===practiceSubject:true;
+ check.onchange=updateTotal;
+
+ let label=document.createElement("label");
+ label.htmlFor=check.id;
+ label.textContent=" "+subject;
+
+ let count=document.createElement("input");
+ count.type="number";
+ count.id="count_"+i;
+ count.min=1;
+ count.max=available;
+ count.value=Math.min(20,available);
+ count.style.cssText="width:100%;padding:12px;margin-top:10px;border:0;border-radius:8px;background:#1c2438;color:white";
+ count.oninput=updateTotal;
+
+ let note=document.createElement("p");
+ note.className="small";
+ note.textContent="Available: "+available+" questions";
+
+ row.append(check,label,note,count);
+ document.getElementById("subjectPicker").appendChild(row);
+});
+
+function configureExam(){
+ examMode=document.getElementById("examMode").value;
+ document.getElementById("customSettings").hidden=
+ examMode!=="custom";
+ updateTotal();
+}
+
+function updateTotal(){
+ let total=0;
+
+ Object.keys(bank).forEach((subject,i)=>{
+  if(examMode==="standard"){
+   total+=Math.min(bank[subject].length,
+   subject==="English"?60:40);
+  }else if(document.getElementById("subject_"+i).checked){
+   let n=parseInt(document.getElementById("count_"+i).value)||0;
+   total+=Math.max(0,Math.min(n,bank[subject].length));
+  }
+ });
+
+ document.getElementById("totalQuestions").textContent=
+ "Total questions: "+total;
+}
+
+document.getElementById("bankCount").textContent=
+ "Question bank: "+Object.values(bank).flat().length;
+
+if(practiceSubject || new URLSearchParams(location.search).get("mode")==="custom"){
+ document.getElementById("examMode").value="custom";
+}
+
+configureExam();
+
+function shuffle(array){
+ for(let i=array.length-1;i>0;i--){
+  let j=Math.floor(Math.random()*(i+1));
+  [array[i],array[j]]=[array[j],array[i]];
+ }
+ return array;
+}
+
+function startExam(){
+ questions=[];
+ subjectNames=[];
+
+ let duration=examMode==="standard"?120:
+ Number(document.getElementById("duration").value);
+
+ if(!Number.isInteger(duration)||duration<1||duration>180){
+  alert("Enter a duration between 1 and 180 minutes.");
+  return;
+ }
+
+ let names=Object.keys(bank);
+
+ for(let i=0;i<names.length;i++){
+  let subject=names[i];
+  let available=bank[subject].length;
+
+  if(examMode==="custom" &&
+  !document.getElementById("subject_"+i).checked){
+   continue;
+  }
+
+  let count=examMode==="standard"?
+  Math.min(available,subject==="English"?60:40):
+  Number(document.getElementById("count_"+i).value);
+
+  if(!Number.isInteger(count)||count<1||count>available){
+   alert("Choose between 1 and "+available+" questions for "+subject);
+   return;
+  }
+
+  subjectNames.push(subject);
+
+  shuffle([...bank[subject]]).slice(0,count).forEach(q=>{
+   questions.push({
+    subject,
+    q:q[0],
+    options:q[1],
+    answer:q[2],
+    explanation:q[3]
+   });
+  });
+ }
+
+ if(!questions.length){
+  alert("Select at least one subject.");
+  return;
+ }
+
+ maxScore=subjectNames.length*100;
+ shuffle(questions);
+
+ answers=Array(questions.length).fill(null);
+ current=0;
+ finished=false;
+
+ clearInterval(timer);
+
+ document.getElementById("setup").hidden=true;
+ document.getElementById("exam").hidden=false;
+ document.getElementById("result").hidden=true;
+
+ endTime=Date.now()+duration*60000;
+
+ showQuestion();
+ updateTimer();
+ timer=setInterval(updateTimer,1000);
+}
+
+function updateTimer(){
+ if(finished)return;
+ let sec=Math.max(0,Math.ceil((endTime-Date.now())/1000));
+ let h=Math.floor(sec/3600);
+ let m=Math.floor((sec%3600)/60);
+ let s=sec%60;
+ document.getElementById("timer").textContent=
+  [h,m,s].map(v=>String(v).padStart(2,"0")).join(":");
+ if(sec===0)finishExam();
+}
+
+function showQuestion(){
+ let q=questions[current];
+ document.getElementById("subject").textContent=q.subject;
+ document.getElementById("counter").textContent=
+  "Question "+(current+1)+" of "+questions.length;
+ document.getElementById("progress").max=questions.length;
+ document.getElementById("progress").value=current+1;
+ document.getElementById("question").textContent=q.q;
+
+ let options=document.getElementById("options");
+ options.innerHTML="";
+ q.options.forEach((value,i)=>{
+  let b=document.createElement("button");
+  b.className="option"+(answers[current]===i?" selected":"");
+  b.textContent=String.fromCharCode(65+i)+". "+value;
+  b.onclick=()=>{answers[current]=i;showQuestion();};
+  options.appendChild(b);
+ });
+ document.getElementById("prev").disabled=current===0;
+ document.getElementById("next").disabled=current===questions.length-1;
+ renderNumbers();
+}
+
+function renderNumbers(){
+ let box=document.getElementById("numbers");
+ box.innerHTML="";
+ questions.forEach((q,i)=>{
+  let b=document.createElement("div");
+  b.className="num"+(answers[i]!==null?" done":"")+(i===current?" active":"");
+  b.textContent=i+1;
+  b.onclick=()=>{current=i;showQuestion();};
+  box.appendChild(b);
+ });
+}
+
+function move(step){
+ current=Math.max(0,Math.min(questions.length-1,current+step));
+ showQuestion();
+}
+
+function submitExam(){
+ let unanswered=answers.filter(a=>a===null).length;
+ if(confirm("You have "+unanswered+" unanswered questions. Submit examination?")){
+  finishExam();
+ }
+}
+
+function finishExam(){
+ if(finished)return;
+ finished=true;
+ clearInterval(timer);
+ let score=0,subjectScores={};
+ subjectNames.forEach(s=>subjectScores[s]={right:0,total:0});
+ questions.forEach((q,i)=>{
+  subjectScores[q.subject].total++;
+  if(answers[i]===q.answer){
+   score++;
+   subjectScores[q.subject].right++;
+  }
+ });
+ let jambScore=subjectNames.reduce((sum,s)=>{
+  let x=subjectScores[s];
+  return sum+(x.total?Math.round(x.right/x.total*100):0);
+ },0);
+ let unanswered=answers.filter(a=>a===null).length;
+ let incorrect=questions.length-score-unanswered;
+ let percent=Math.round(jambScore/maxScore*100);
+ try {
+  let history = JSON.parse(
+   localStorage.getItem("examvoryn_history") || "[]"
+  );
+
+  if(examMode==="standard") history.push({
+   date: new Date().toISOString(),
+   score: jambScore,
+   correct: score,
+   incorrect: incorrect,
+   unanswered: unanswered,
+   total: questions.length,
+   subjects: subjectScores
+  });
+
+  localStorage.setItem(
+   "examvoryn_history",
+   JSON.stringify(history)
+  );
+ } catch(error) {
+  console.error("Saving failed:", error);
+ }
+
+ document.getElementById("exam").hidden=true;
+ let result=document.getElementById("result");
+ result.hidden=false;
+ result.innerHTML="";
+ let heading=document.createElement("h1");
+ heading.textContent="Examination Completed!";
+ result.appendChild(heading);
+ let total=document.createElement("h2");
+ total.textContent="Examination Score: "+jambScore+"/"+maxScore;
+ result.appendChild(total);
+ let stats=document.createElement("p");
+ stats.textContent="Correct: "+score+" | Incorrect: "+incorrect+" | Unanswered: "+unanswered;
+ result.appendChild(stats);
+ let note=document.createElement("p");
+ note.textContent=percent>=70?"Excellent work!":percent>=50?"Good effort. Keep practising!":"Keep studying and try again.";
+ result.appendChild(note);
+ let title=document.createElement("h3");
+ title.textContent="Subject performance";
+ result.appendChild(title);
+ subjectNames.forEach(s=>{
+  let p=document.createElement("p");
+  let x=subjectScores[s];
+  p.textContent=s+": "+(x.total?Math.round(x.right/x.total*100):0)+"/100";
+  result.appendChild(p);
+ });
+ let review=document.createElement("h2");
+ review.textContent="Answer explanations";
+ result.appendChild(review);
+ questions.forEach((q,i)=>{
+  let box=document.createElement("div");
+  box.className="panel";
+  let h=document.createElement("h3");
+  h.textContent=(i+1)+". "+q.q;
+  let yours=document.createElement("p");
+  yours.textContent="Your answer: "+(answers[i]===null?"Unanswered":q.options[answers[i]]);
+  yours.className=answers[i]===q.answer?"correct":"wrong";
+  let correct=document.createElement("p");
+  correct.className="correct";
+  correct.textContent="Correct answer: "+q.options[q.answer];
+  let explanation=document.createElement("p");
+  explanation.textContent=q.explanation;
+  box.append(h,yours,correct,explanation);
+  result.appendChild(box);
+ });
+ let again=document.createElement("button");
+ again.className="primary";
+ again.textContent="Take Another Examination";
+ again.onclick=()=>{
+  result.hidden=true;
+  document.getElementById("setup").hidden=false;
+ };
+ result.appendChild(again);
+}
+</script>
+</body>
+</html>

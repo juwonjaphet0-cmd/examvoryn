@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Examvoryn</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#0b1020;color:white;
+ font-family:Arial,sans-serif;padding-bottom:100px;
+}
+header{
+ display:flex;justify-content:space-between;
+ align-items:center;padding:22px;
+ color:#a78bfa;font-size:26px;font-weight:bold;
+}
+main{max-width:900px;margin:auto;padding:18px}
+h1{font-size:32px;margin:10px 0}
+h2{font-size:21px}
+p{color:#a0aec0;line-height:1.5}
+small{color:#c4b5fd;letter-spacing:1px}
+.hero{
+ background:linear-gradient(135deg,#7c3aed,#3730a3);
+ padding:24px;border-radius:24px;margin:24px 0;
+}
+.hero p{color:#e0e7ff}
+.primary{
+ width:100%;padding:16px;border:0;
+ border-radius:12px;background:white;
+ color:#4338ca;font-weight:bold;font-size:16px;
+ cursor:pointer;
+}
+.stats{
+ display:grid;grid-template-columns:repeat(3,1fr);
+ gap:10px;margin:20px 0;
+}
+.stat{
+ background:#1c2438;border-radius:15px;
+ padding:16px 5px;text-align:center;
+}
+.stat strong{font-size:25px;color:#a78bfa}
+.stat p{font-size:12px;margin:6px 0}
+.grid{
+ display:grid;grid-template-columns:repeat(2,1fr);
+ gap:12px;
+}
+.card{
+ background:#1c2438;color:white;
+ border:1px solid #30384a;border-radius:18px;
+ padding:18px;text-align:left;cursor:pointer;
+}
+.card span{font-size:30px}
+.card h3{font-size:16px;margin:12px 0 5px}
+.card p{font-size:12px;margin:0}
+nav{
+ position:fixed;bottom:0;width:100%;
+ background:#151c30;display:flex;
+ justify-content:space-around;padding:18px 0;
+ border-top:1px solid #30384a;
+}
+nav button{
+ background:none;border:0;color:#a78bfa;
+ font-size:13px;cursor:pointer;
+}
+footer{text-align:center;color:#64748b;padding:25px}
+
+#progress{
+ background:#1c2438;
+ border:1px solid #30384a;
+ border-radius:20px;
+ padding:20px;
+ margin:25px 0;
+ scroll-margin-top:20px;
+}
+.track{
+ background:#30384a;
+ height:10px;
+ border-radius:10px;
+ overflow:hidden;
+ margin:8px 0 18px;
+}
+.fill{
+ height:100%;
+ background:linear-gradient(90deg,#7c3aed,#a78bfa);
+ border-radius:10px;
+}
+#scoreGraph{
+ width:100%;
+ height:180px;
+}
+#recommendation{
+ background:#29234a;
+ padding:15px;
+ border-radius:12px;
+ color:#ddd6fe;
+}
+</style>
+</head>
+<body>
+<header>
+ <span>◈ Examvoryn</span>
+ <span onclick="soon('Profile')">👤</span>
+</header>
+<main>
+<small>YOUR PATH TO ACADEMIC SUCCESS</small>
+<h1>Ready to excel?</h1>
+<p>Prepare smarter. Achieve more.</p>
+
+<div class="hero">
+ <small>JAMB EXAM SIMULATOR</small>
+ <h2>Challenge yourself</h2>
+ <p>180 questions • 120 minutes • 400 marks</p>
+ <button class="primary" onclick="location.href='cbt.html'">
+ Start Examination
+ </button>
+</div>
+
+<div class="stats">
+ <div class="stat"><strong id="examCount">0</strong><p>Exams taken</p></div>
+ <div class="stat"><strong id="bestScore">0</strong><p>Best score</p></div>
+ <div class="stat"><strong id="avgScore">0</strong><p>Average score</p></div>
+</div>
+
+<button class="card" style="width:100%"
+    onclick="location.href='cbt.html?mode=custom'">
+    <span>⚙️</span>
+    <h3>Custom Examination</h3>
+    <p>Choose subjects, questions and duration</p>
+    </button>
+    <h2>Explore subjects</h2>
+<div class="grid">
+ <button class="card" onclick="location.href='cbt.html?subject=English'">
+ <span>📖</span><h3>English</h3><p>60 questions</p>
+ </button>
+ <button class="card" onclick="location.href='cbt.html?subject=Mathematics'">
+ <span>📐</span><h3>Mathematics</h3><p>40 questions</p>
+ </button>
+ <button class="card" onclick="location.href='cbt.html?subject=Physics'">
+ <span>⚛️</span><h3>Physics</h3><p>40 questions</p>
+ </button>
+ <button class="card" onclick="location.href='cbt.html?subject=Chemistry'">
+ <span>🧪</span><h3>Chemistry</h3><p>40 questions</p>
+ </button>
+</div>
+
+<h2>Learning tools</h2>
+<div class="grid">
+ <button class="card" onclick="soon('AI Assistant')">
+ <span>✨</span><h3>AI Assistant</h3><p>Smart explanations</p>
+ </button>
+ <button class="card" onclick="soon('Scan Question')">
+ <span>📷</span><h3>Scan Question</h3><p>Camera assistance</p>
+ </button>
+ <button class="card" onclick="soon('Study Notes')">
+ <span>📚</span><h3>Study Notes</h3><p>Revision materials</p>
+ </button>
+ <button class="card" onclick="showProgress()">
+ <span>📊</span><h3>My Progress</h3><p>Performance tracking</p>
+ </button>
+ <button class="card" onclick="soon('Timetable')">
+ <span>📅</span><h3>Timetable</h3><p>Plan your studies</p>
+ </button>
+ <button class="card" onclick="soon('PDF Assistant')">
+ <span>📄</span><h3>PDF Assistant</h3><p>Document learning</p>
+ </button>
+</div>
+
+
+<section id="progress">
+ <h2>📊 Performance Analytics</h2>
+ <p>Track your academic improvement</p>
+ <h3>Score progression</h3>
+ <canvas id="scoreGraph"></canvas>
+ <h3>Subject performance</h3>
+ <div id="subjectPerformance"></div>
+ <h3>Smart recommendation</h3>
+ <p id="recommendation"></p>
+</section>
+<h2>Examination History</h2>
+<div id="history" class="card"></div>
+<footer>
+Examvoryn 9.0 • Built for learners</footer>
+</main>
+
+<nav>
+ <button onclick="location.href='index.html'">🏠 Home</button>
+ <button onclick="location.href='cbt.html'">📚 Study</button>
+ <button onclick="showProgress()">📊 Progress</button>
+ <button onclick="soon('Profile')">👤 Profile</button>
+</nav>
+
+<script>
+function soon(feature){
+ alert(feature+" is coming soon!");
+}
+
+let records = [];
+try {
+ records = JSON.parse(
+  localStorage.getItem("examvoryn_history") || "[]"
+ );
+} catch(e) {}
+
+let scores = records.map(r => r.score);
+
+document.getElementById("examCount").textContent =
+ records.length;
+
+document.getElementById("bestScore").textContent =
+ scores.length ? Math.max(...scores) : 0;
+
+document.getElementById("avgScore").textContent =
+ scores.length ? Math.round(
+ scores.reduce((a,b)=>a+b,0)/scores.length
+ ) : 0;
+
+let historyBox = document.getElementById("history");
+
+if (!records.length) {
+ historyBox.textContent = "No examinations completed yet.";
+}
+
+records.slice().reverse().forEach(r => {
+ let item = document.createElement("p");
+ item.textContent =
+ new Date(r.date).toLocaleString() +
+ " | Score: " + r.score + "/400";
+ historyBox.appendChild(item);
+});
+
+function showProgress(){
+ document.getElementById("progress")
+ .scrollIntoView({behavior:"smooth"});
+}
+
+let subjects = [
+ "English","Mathematics","Physics","Chemistry"
+];
+
+let performance = document.getElementById(
+ "subjectPerformance"
+);
+
+let weakest = null;
+let lowest = Infinity;
+
+subjects.forEach(subject=>{
+ let right=0,total=0;
+
+ records.forEach(r=>{
+  let x=r.subjects?.[subject];
+  if(x){
+   right+=x.right;
+   total+=x.total;
+  }
+ });
+
+ let percent=total?
+ Math.round(right/total*100):0;
+
+ if(total && percent<lowest){
+  lowest=percent;
+  weakest=subject;
+ }
+
+ let label=document.createElement("p");
+ label.textContent=subject+" — "+
+ (total?percent+"%":"No results");
+ performance.appendChild(label);
+
+ let track=document.createElement("div");
+ track.className="track";
+
+ let fill=document.createElement("div");
+ fill.className="fill";
+ fill.style.width=percent+"%";
+
+ track.appendChild(fill);
+ performance.appendChild(track);
+});
+
+document.getElementById(
+ "recommendation"
+).textContent=weakest?
+ "Focus your next revision on "+weakest+
+ ". Review previous mistakes and practise regularly.":
+ "Complete an examination to unlock recommendations.";
+
+function drawGraph(){
+ let canvas=document.getElementById("scoreGraph");
+ let ctx=canvas.getContext("2d");
+
+ canvas.width=canvas.clientWidth;
+ canvas.height=180;
+
+ let w=canvas.width;
+ let h=canvas.height;
+
+ ctx.font="12px Arial";
+ ctx.fillStyle="#a0aec0";
+
+ if(!scores.length){
+  ctx.fillText("Complete an exam to see your graph.",10,80);
+  return;
+ }
+
+ let recent=scores.slice(-10);
+
+ for(let n=0;n<=400;n+=100){
+  let y=h-20-n/400*(h-40);
+  ctx.fillStyle="#a0aec0";
+  ctx.fillText(n,0,y+4);
+  ctx.strokeStyle="#30384a";
+  ctx.beginPath();
+  ctx.moveTo(35,y);
+  ctx.lineTo(w-15,y);
+  ctx.stroke();
+ }
+
+ let points=recent.map((score,i)=>[
+  40+i*(w-60)/Math.max(recent.length-1,1),
+  h-20-score/400*(h-40)
+ ]);
+
+ ctx.strokeStyle="#a78bfa";
+ ctx.lineWidth=3;
+ ctx.beginPath();
+
+ points.forEach(([x,y],i)=>{
+  if(i===0)ctx.moveTo(x,y);
+  else ctx.lineTo(x,y);
+ });
+
+ ctx.stroke();
+
+ points.forEach(([x,y])=>{
+  ctx.beginPath();
+  ctx.arc(x,y,4,0,Math.PI*2);
+  ctx.fillStyle="#c4b5fd";
+  ctx.fill();
+ });
+}
+
+drawGraph();
+window.addEventListener("resize",drawGraph);
+</script>
+</body>
+</html>
